@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.openminion/
+models/
+runs/
+memory.json
+*.log
+.DS_Store
