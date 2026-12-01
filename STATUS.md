@@ -22,27 +22,31 @@ Deadline **19 Dec 2026, 14:59 WIB**. Repo: https://github.com/Harwansyah/pr-sari
   "fix(llm): fall back to direct HTTP client when proxy env is
   unparseable" — same bug class as finding #2 above).
 
-## BLOCKER — live model run + demo video (needs a free API key)
-- Pollinations anonymous tier: plain chat completions return 200, but
-  requests WITH tools return HTTP 402 on this shared egress IP
-  (tool-call bucket spent or key required). The agent loop cannot run
-  on it right now.
-- GitHub Models host blocked by the egress proxy (canned "OK").
-- freeopenaiapikey.com refuses everything with a bogus 403. Local
-  0.5B model dead (no disk/RAM/download speed).
-- **Needed:** a free OpenRouter API key (recommended — the Go-Live Gate
-  entry used `nvidia/nemotron-3-ultra-550b-a55b:free` with this SDK).
-  Sign up at openrouter.ai with his Gmail in the browser, key through
-  the secure credentials flow, never in chat. Then:
-  `PR_SARING_PROVIDER=openrouter OPENAI_COMPATIBLE_API_KEY=<key> ./run.sh review OpenMinion/openminion 894`
-  Alternatives: Google AI Studio (Gemini) key, Groq free key,
-  Pollinations API key. Fallback: retry Pollinations after the 00:00 UTC
-  reset (07:00 WIB 2 Dec) — tool bucket may or may not be free then.
-- Once a run succeeds: record the demo video (1–5 min), add it to
-  `demo/`, commit + push, then prepare the submission PR.
+## LIVE RUN — DONE 1 Dec 2026 ~16:46–16:50 WIB
+- He created the OpenRouter account himself on his phone (Chrome, Google
+  sign-in worked); first API key auto-created. Key was used transiently
+  (env var only, never written to disk — verified: no `sk-or` string in
+  any working-dir file). **Note: he pasted the full key in chat at 16:43
+  — exposed in chat history; rotate it at openrouter.ai after the demo,
+  and store the new one only in the secure vault.**
+- Key verified: OpenRouter /v1/models → 200, 437 models, target model
+  present. Live run: `PR_SARING_PROVIDER=openrouter ./run.sh review
+  OpenMinion/openminion 894` — **verdict approve, 0 findings, 81.3s**,
+  model nvidia/nemotron-3-ultra-550b-a55b:free. Ran twice (16:46 + 16:49
+  UTC); both approve, 0 findings; second review slightly richer
+  (mentions the `_build_httpx_client()` helper + issue #893). Review in
+  `runs/OpenMinion-openminion-pr894/review.md` + `review.json`;
+  both runs recorded in `memory.json` (recall works).
+- Demo video recorded: `demo/pr-saring-demo.mp4` (112s, 1280x720, real
+  screen capture under Xvfb of the second live run + review.md on
+  screen; frames verified) + `demo/TRANSCRIPT.md`. NOT pushed yet.
+- Pollinations 402 / GitHub Models blocked / local model dead remain
+  true but no longer block anything — OpenRouter is the working path.
 
 ## OPEN ITEMS (for the parent / browser)
-1. **Free API key** (above) — the one hard blocker.
+1. **Free API key** — DONE (see live-run section above). Rotate the
+   chat-exposed key after the demo; store the replacement only in the
+   secure vault.
 2. **Submission repo URL** — the hackathon page said "The repository URL
    will be added before kickoff" but no URL was found (checked Cortensor
    + OpenMinion orgs and other entrants' READMEs). Resolve via live
@@ -50,8 +54,9 @@ Deadline **19 Dec 2026, 14:59 WIB**. Repo: https://github.com/Harwansyah/pr-sari
 3. **DoraHacks registration** — submission is via PR to the hackathon
    repo, not a DoraHacks build submit; whether DoraHacks registration
    is also required is unverified.
-4. **Demo video** — build the file once a model run works; harwansyah
-   uploads it from his phone (Tagihan Kilat precedent).
+4. **Demo video** — DONE (`demo/pr-saring-demo.mp4`, 112s) + transcript;
+   needs commit + push; harwansyah uploads it from his phone
+   (Tagihan Kilat precedent).
 
 ## Files
 - Working dir: `~/workspace/dorahacks/cortensor-hackathon-5/`
