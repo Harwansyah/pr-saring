@@ -11,6 +11,10 @@ Supported providers (``PR_SARING_PROVIDER``):
   https://text.pollinations.ai/openai, model ``openai``.
   Anonymous tier is 100 replies/day per IP, so it is a fallback, not a
   workhorse.
+- ``openrouter`` — free account key, no card.
+  https://openrouter.ai/api/v1, model
+  ``nvidia/nemotron-3-ultra-550b-a55b:free`` (proven with this SDK by the
+  Go-Live Gate entry). Key from ``OPENAI_COMPATIBLE_API_KEY``.
 - ``github-models`` — free tier of GitHub Models, needs a GitHub token.
   https://models.github.ai/inference, model ``openai/gpt-4.1-mini``.
   The key is read from ``GITHUB_TOKEN`` or from ``gh auth token``.
@@ -33,6 +37,13 @@ PRESETS: dict[str, dict[str, str]] = {
         "base_url": "https://text.pollinations.ai/openai",
         "model": "openai",
         "api_key": "not-needed",
+    },
+    "openrouter": {
+        # Proven with this SDK by the Go-Live Gate entry (Cortensor #5):
+        # free model, no card needed, key from a free OpenRouter account.
+        "base_url": "https://openrouter.ai/api/v1",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "api_key": "",
     },
     "github-models": {
         "base_url": "https://models.github.ai/inference",
@@ -99,6 +110,12 @@ def build_config(provider: dict[str, str]) -> dict:
         "agents": {
             "pr-saring": {
                 "name": "pr-saring",
+                # The SDK's inbound-authenticity check denies runs whose
+                # channel is empty (reason=invalid_channel). The CLI sets
+                # channel "console"; the Python Agent API does not, so the
+                # profile must declare it. Without this line every
+                # agent.run() fails before the model is even called.
+                "default_channel": "console",
                 "provider": "openai",
                 "model_connections": {
                     "custom-openai-compatible": {

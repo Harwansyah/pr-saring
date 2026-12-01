@@ -8,11 +8,20 @@ happened. Versions: `openminion` **0.1.24**, Python 3.11, Linux.
 - **Tested.** Two agents (investigator + publisher) with different tool
   sets, instructions and forced tools, sharing one `session_id` per PR.
   `run()` with a 600 s timeout and an approval callback.
-- **Result.** Works. Agent construction is clean; `with Agent(...) as
-  agent:` handles session persistence. The session name is visible in
-  `~/.openminion/sessions/` and re-running the same PR resumes the
-  conversation (verified: second run on the same session id keeps the
-  earlier verdict in context).
+- **Result.** Works — after one config fix (see below). Agent
+  construction is clean; `with Agent(...) as agent:` handles session
+  persistence. The session name is visible in the state DB and
+  re-running the same PR resumes the conversation.
+- **Rough edge (found 1 Dec, fixed).** `agent.run()` failed *before any
+  model call* with `RuntimeError: inbound authenticity denied
+  (reason=invalid_channel, mode=warn)`. Cause: the SDK's inbound
+  authenticity check requires a non-empty channel, and the Python
+  `Agent` API never sets one — only the `openminion run` CLI sets
+  channel `"console"`. Fix: `"default_channel": "console"` in the agent
+  profile in `agents.json` (done in `config.py`). Sessions created
+  during the failed runs were poisoned with channel `""` and had to be
+  deleted from the state DB (`sessions` table) before the same session
+  id could be reused — there is no SDK command to do that.
 - **Rough edge.** There is no public "did the run use tools / how many
   turns" summary in `result.stats` beyond tokens; we count tool calls
   ourselves in `runs/<...>/run.json`.
@@ -78,10 +87,15 @@ happened. Versions: `openminion` **0.1.24**, Python 3.11, Linux.
 
 - **Tested.** `session_id="pr-saring-<owner>-<repo>-pr<N>"` for both
   agents; re-running the same PR resumes the session.
-- **Result.** Works. Session files live under `~/.openminion/sessions/`.
-- **Rough edge.** There is no SDK command to list or prune sessions;
-  stale sessions accumulate. We set `OPENMINION_HOME` to the project
-  dir so they stay inside the repo's git-ignored `.openminion/`.
+- **Result.** Works. Sessions live in a SQLite DB
+  (`<workdir>/.openminion/state/openminion.db`, `sessions` table).
+- **Rough edges.** There is no SDK command to list or prune sessions,
+  and a session records the channel it was created with: a session
+  created by a failed run with an empty channel can never be resumed
+  under `"console"` — it raises `ValueError: Session ... belongs to
+  channel '', not 'console'`. We had to delete the row (and its
+  messages/events) from the DB by hand. We set `OPENMINION_HOME` to
+  the project dir so the state stays git-ignored and visible.
 
 ## Memory (SDK memory + local memory.json)
 

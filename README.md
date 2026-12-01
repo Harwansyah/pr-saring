@@ -46,7 +46,8 @@ The SDK needs an OpenAI-compatible endpoint. Configure with env vars:
 
 | `PR_SARING_PROVIDER` | Endpoint | Key |
 |---|---|---|
-| `pollinations` (default) | `https://text.pollinations.ai/openai`, model `openai` | none — free tier, 100 replies/day per IP |
+| `pollinations` (default) | `https://text.pollinations.ai/openai`, model `openai` | none — free tier, 100 replies/day per IP; **tool-calling requests currently 402 on this shared IP** |
+| `openrouter` | `https://openrouter.ai/api/v1`, model `nvidia/nemotron-3-ultra-550b-a55b:free` | free OpenRouter key (`OPENAI_COMPATIBLE_API_KEY`) — **recommended** |
 | `github-models` | `https://models.github.ai/inference`, model `openai/gpt-4.1-mini` | `GITHUB_TOKEN` or `gh auth token` |
 | `local` | `http://127.0.0.1:8080/v1` | none |
 | `custom` | `PROVIDER_BASE_URL` + `PROVIDER_MODEL` | `PROVIDER_API_KEY` |
@@ -91,9 +92,11 @@ open PR on `OpenMinion/openminion`, including the approval prompt for the
 
 ## Known limitations
 
-- The default Pollinations free tier is capped at 100 replies/day per
-  egress IP; on a shared VM that limit can already be spent. Use
-  `github-models` or a free OpenRouter key for reliable runs.
+- The default Pollinations free tier answers plain requests but returns
+  402 for tool-calling requests on this shared egress IP; on a shared VM
+  that limit can already be spent. Use `openrouter` (free key) or
+  `github-models` for reliable runs.
+- freeopenaiapikey.com refuses every request with a bogus 403; not used.
 - The SDK's HTTP layer (httpx) fails when `no_proxy` contains bracketed
   IPv6 entries (`InvalidURL: Invalid port: ':1]'`); `run.sh` and the CLI
   unset `no_proxy`/`NO_PROXY`. See `docs/WHAT_WE_LEARNED.md`.

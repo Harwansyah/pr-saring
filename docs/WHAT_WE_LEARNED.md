@@ -71,15 +71,51 @@ they stay git-ignored and visible.
 Tokens and duration are reported, but not how many tool calls a run
 made. We count calls ourselves for the run record.
 
+### 8. `Agent.run()` from Python fails the inbound-authenticity check
+**Symptom (1 Dec):** `RuntimeError: inbound authenticity denied
+(reason=invalid_channel, mode=warn)` before any model call.
+**Cause:** the gateway's channel-authenticity policy requires a
+non-empty channel; the `openminion run` CLI passes `"console"`, but the
+Python `Agent` API never sets a channel and the agent profile's
+`default_channel` defaults to `""`.
+**Fix:** `"default_channel": "console"` in the agent profile
+(`config.py`). **Trap:** sessions created by the failed runs are
+poisoned with channel `""` — resuming them raises `ValueError` and
+the rows must be deleted from `.openminion/state/openminion.db`
+(`sessions` + `messages` + `events`) by hand; there is no SDK command.
+**Ask:** the Python API should default the channel to `"console"` like
+the CLI does, and the SDK should offer a session-delete command.
+
+### 9. Pollinations anonymous tier: plain requests work, tool calls 402
+**Symptom (1 Dec):** a plain chat completion to
+`https://text.pollinations.ai/openai` returns 200, but the same request
+with a `tools` array returns HTTP 402 "Free limit reached: 100 replies
+a day per IP" — at the same minute, when plain requests still succeed.
+So the anonymous tier's tool-calling bucket is separate and already
+spent on this shared egress IP (or tool calling needs an API key).
+**Consequence:** the agent loop cannot run on the anonymous tier right
+now; it needs a keyed provider (OpenRouter free key is the planned
+path — the Go-Live Gate entry used `nvidia/nemotron-3-ultra-550b-a55b:free`
+with this SDK) or a retry after the 00:00 UTC reset.
+**Ask (Pollinations, not the SDK):** the 402 message should say when
+*tool* calls are the limited thing.
+
+### 10. freeopenaiapikey.com refuses everything
+The keyless endpoint `https://api.freeopenaiapikey.com/v1` lists a
+`free-ai` model, but every chat completion — even "Say OK." — returns
+HTTP 403 with a bogus child-safety error. Unusable and untrustworthy;
+not used.
+
 ## Environment lessons (not SDK bugs)
 
 - **Free model tiers are the real bottleneck.** Pollinations' anonymous
-  tier (100 replies/day per IP) was already spent on our shared VM
-  before noon; GitHub Models' inference host is unreachable from this
-  egress proxy (canned `OK` for every path); a local 0.5B model needs a
-  ~400 MB download the proxy serves at a crawl and ~1 GB RAM this VM
-  does not have. A free OpenRouter key is the reliable path for the
-  demo — see README.
+  tier answers plain requests but returns 402 for tool-calling
+  requests on this shared IP; GitHub Models' inference host is
+  unreachable from this egress proxy (canned `OK` for every path);
+  freeopenaiapikey.com refuses even "Say OK." with a bogus 403; a local
+  0.5B model needs a ~400 MB download the proxy serves at a crawl and
+  ~1 GB RAM this VM does not have. A free OpenRouter key is the
+  reliable path for the demo — see README.
 - **Small models need the diff capped.** A 12,000-char diff cap keeps
   free-tier models inside their context and keeps runs fast; the report
   says when truncation happened.
